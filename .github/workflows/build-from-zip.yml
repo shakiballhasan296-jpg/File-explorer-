@@ -25,22 +25,22 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      - name: Find and Extract Project ZIP
+      - name: Extract Android Project
         run: |
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name "*.zip" | head -n 1)
+          ZIP_FILE=$(find . -maxdepth 1 -name "*.zip" -type f | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
-            echo "No project ZIP found in repository root!"
+            echo "Project ZIP not found!"
             exit 1
           fi
 
-          mkdir -p extracted
+          mkdir extracted
           unzip -q "$ZIP_FILE" -d extracted
 
-          PROJECT_DIR=$(find extracted -name settings.gradle.kts -o -name settings.gradle | head -n 1 | xargs -r dirname)
+          PROJECT_DIR=$(find extracted -type f \( -name settings.gradle.kts -o -name settings.gradle \) | head -n 1 | xargs dirname)
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "Android Gradle project not found in ZIP!"
+            echo "Android project not found!"
             exit 1
           fi
 
@@ -48,12 +48,12 @@ jobs:
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
 
       - name: Build Debug APK
         working-directory: ${{ env.PROJECT_DIR }}
-        run: |
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
+        run: gradle assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
